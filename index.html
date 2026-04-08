@@ -1,0 +1,5066 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATHERLABS — Budget vs Actual Dashboard — Mar 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --navy:#1a2e4a; --blue:#2563EB; --blue-lt:#EFF6FF; --blue-md:#3b82f6;
+  --green:#16a34a; --green-lt:#dcfce7; --red:#dc2626; --red-lt:#fee2e2;
+  --amber:#d97706; --amber-lt:#fef3c7; --purple:#7c3aed; --purple-lt:#f5f3ff;
+  --gray-50:#f8fafc; --gray-100:#f1f5f9; --gray-200:#e2e8f0;
+  --gray-400:#94a3b8; --gray-600:#475569; --gray-700:#334155; --gray-900:#0f172a;
+  --white:#ffffff; --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 12px rgba(0,0,0,.1); --radius:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--gray-50);color:var(--gray-900);font-size:13px;line-height:1.5}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,var(--navy) 0%,#1d4ed8 100%);color:#fff;padding:20px 32px 16px}
+.header-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.header h1{font-size:20px;font-weight:700;letter-spacing:.2px}
+.header .subtitle{font-size:11px;color:rgba(255,255,255,.7);margin-top:3px}
+.header-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.legend-bar{display:flex;gap:20px;margin-top:12px;font-size:10.5px;color:rgba(255,255,255,.75)}
+.legend-item{display:flex;align-items:center;gap:5px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+
+/* CONTROLS */
+.ctrl-group{display:flex;align-items:center;gap:6px}
+.ctrl-label{font-size:10px;color:rgba(255,255,255,.7);font-weight:600;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:7px;
+  color:#fff;font-size:12px;font-weight:600;padding:6px 28px 6px 10px;cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='rgba(255,255,255,.6)'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;
+  transition:.15s}
+select:hover{background-color:rgba(255,255,255,.2)}
+select option{background:var(--navy);color:#fff}
+.badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:4px 12px;font-size:10px;color:rgba(255,255,255,.85);font-weight:600}
+
+/* LAYOUT */
+.page{max-width:1340px;margin:0 auto;padding:20px 28px 48px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi-card{background:#fff;border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);border-top:3px solid transparent;position:relative;overflow:hidden}
+.kpi-card.blue{border-top-color:var(--blue)}.kpi-card.green{border-top-color:var(--green)}
+.kpi-card.red{border-top-color:var(--red)}.kpi-card.amber{border-top-color:var(--amber)}
+.kpi-label{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--gray-400);margin-bottom:6px}
+.kpi-value{font-size:24px;font-weight:700;line-height:1}
+.kpi-value.blue{color:var(--blue)}.kpi-value.green{color:var(--green)}.kpi-value.red{color:var(--red)}.kpi-value.amber{color:var(--amber)}
+.kpi-sub{font-size:10.5px;color:var(--gray-400);margin-top:5px}
+.kpi-icon{position:absolute;top:14px;right:14px;font-size:20px;opacity:.12}
+
+.ytd-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.ytd-card{background:var(--gray-100);border-radius:8px;padding:9px 14px;display:flex;justify-content:space-between;align-items:center}
+.ytd-label{font-size:9px;color:var(--gray-600);font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.ytd-value{font-size:14px;font-weight:700;margin-top:2px}
+
+.two-col{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;margin-bottom:18px}
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.card-header{padding:12px 18px 10px;border-bottom:1px solid var(--gray-200);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray-700)}
+.card-body{padding:14px 18px}
+.chart-wrap{position:relative}
+
+/* FILTER BAR */
+.filter-bar{display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--gray-50);border-bottom:1px solid var(--gray-200);flex-wrap:wrap}
+.filter-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray-600)}
+.filter-input{border:1px solid var(--gray-200);border-radius:6px;padding:5px 10px;font-size:12px;color:var(--gray-700);background:#fff;width:220px;outline:none}
+.filter-input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+.filter-select{border:1px solid var(--gray-200);border-radius:6px;padding:5px 28px 5px 10px;font-size:12px;color:var(--gray-700);background:#fff;
+  -webkit-appearance:none;appearance:none;cursor:pointer;outline:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2394a3b8'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;min-width:180px}
+.filter-select:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+.filter-reset{font-size:11px;color:var(--blue);cursor:pointer;text-decoration:underline;border:none;background:none;padding:0}
+.result-count{font-size:10.5px;color:var(--gray-400);margin-left:auto}
+
+/* PROGRESS */
+.prog-item{margin-bottom:10px}
+.prog-header{display:flex;justify-content:space-between;margin-bottom:3px}
+.prog-name{font-size:11px;font-weight:600;color:var(--gray-700)}
+.prog-vals{font-size:10.5px;color:var(--gray-400)}
+.prog-bar{height:6px;background:var(--gray-200);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;transition:.4s}
+.fill-ok{background:var(--green)}.fill-warn{background:var(--amber)}.fill-over{background:var(--red)}
+
+/* ALERTS */
+.alerts{display:flex;flex-direction:column;gap:7px}
+.alert{display:flex;gap:9px;align-items:flex-start;padding:9px 12px;border-radius:7px;font-size:11.5px}
+.alert.warn{background:var(--amber-lt);border-left:3px solid var(--amber)}
+.alert.danger{background:var(--red-lt);border-left:3px solid var(--red)}
+.alert.good{background:var(--green-lt);border-left:3px solid var(--green)}
+.alert-icon{font-size:13px;margin-top:1px;flex-shrink:0}
+.alert strong{display:block;margin-bottom:1px;font-weight:700}
+
+/* DETAIL TABLE */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+thead th{background:var(--navy);color:#fff;padding:8px 10px;text-align:right;font-weight:600;font-size:10.5px;white-space:nowrap;position:sticky;top:0;z-index:2}
+thead th:nth-child(1){text-align:left;min-width:50px}
+thead th:nth-child(2){text-align:left;min-width:240px}
+thead th:nth-child(3){text-align:left;min-width:80px}
+tbody tr.row-cat td{background:var(--navy);color:#fff;font-weight:700;font-size:11.5px;padding:7px 10px}
+tbody tr.row-sub td{background:#2563EB;color:#fff;font-weight:600;font-size:10.5px;padding:5px 10px}
+tbody tr.row-item:nth-child(odd) td{background:#fff}
+tbody tr.row-item:nth-child(even) td{background:#f8fafc}
+tbody tr.row-item:hover td{background:var(--blue-lt);transition:.1s}
+tbody td{padding:5px 10px;border-bottom:1px solid var(--gray-100);text-align:right;white-space:nowrap}
+tbody td:nth-child(1){text-align:center;font-size:10px;color:var(--gray-400);font-weight:700}
+tbody td:nth-child(2){text-align:left}
+tbody td:nth-child(3){text-align:left;font-family:monospace;font-size:10px;color:var(--gray-400)}
+tfoot td{background:var(--navy);color:#fff;font-weight:700;padding:8px 10px;text-align:right;font-size:12px;border-top:2px solid var(--blue)}
+tfoot td:nth-child(1),tfoot td:nth-child(2){text-align:left}
+.var-pos{color:var(--red);font-weight:700}
+.var-neg{color:var(--green);font-weight:700}
+.pct-pos{background:var(--red-lt);color:var(--red);font-weight:700;border-radius:4px;padding:1px 5px;font-size:10px}
+.pct-neg{background:var(--green-lt);color:var(--green);font-weight:700;border-radius:4px;padding:1px 5px;font-size:10px}
+.tag-hc{display:inline-block;background:var(--gray-100);color:var(--gray-600);border-radius:4px;padding:1px 6px;font-size:9.5px;font-weight:700;letter-spacing:.3px;font-family:monospace}
+.tag-hc.hc-match{background:#fef08a;color:#78350f}
+.no-data{text-align:center;color:var(--gray-400);padding:30px;font-style:italic}
+
+/* SUMMARY TABLE */
+#summaryTable tbody tr.row-cat{cursor:pointer;transition:.12s}
+#summaryTable tbody tr.row-cat:hover td{background:var(--blue-lt)!important}
+#summaryTable tbody tr.row-cat.selected td{background:#dbeafe!important;font-weight:700}
+#summaryTable tbody tr.row-cat td{padding:9px 12px;border-bottom:1px solid var(--gray-100)}
+#summaryTable tbody td:first-child{text-align:center}
+#summaryTable tbody td:last-child{text-align:center;font-size:14px;color:var(--gray-400)}
+#summaryTable tbody tr.row-cat.selected td:last-child{color:var(--blue)}
+.drill-arrow{transition:.2s;display:inline-block}
+.selected .drill-arrow{transform:rotate(90deg);color:var(--blue)!important}
+
+/* DRILL TABLE */
+#drillTable tbody tr:nth-child(odd) td{background:#fff}
+#drillTable tbody tr:nth-child(even) td{background:#f8fafc}
+#drillTable tbody tr:hover td{background:var(--blue-lt);transition:.1s}
+#drillTable tbody td{padding:7px 10px;border-bottom:1px solid var(--gray-100);text-align:right}
+#drillTable tbody td:first-child,#drillTable tbody td:nth-child(2){text-align:left}
+#drillTable tfoot td{background:var(--navy);color:#fff;font-weight:700;padding:8px 10px;text-align:right;font-size:12px}
+#drillTable tfoot td:first-child,#drillTable tfoot td:nth-child(2){text-align:left}
+#drillCard{animation:slideDown .2s ease-out}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+footer{text-align:center;font-size:10px;color:var(--gray-400);padding:14px;border-top:1px solid var(--gray-200);margin-top:8px}
+.stat-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.15);border-radius:6px;padding:3px 9px;font-size:10.5px;color:rgba(255,255,255,.9);font-weight:600}
+
+/* PRINT BUTTON */
+.btn-print{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:7px;color:#fff;font-size:11.5px;font-weight:600;padding:6px 14px;cursor:pointer;transition:.15s}
+.btn-print:hover{background:rgba(255,255,255,.25)}
+
+/* NARRATIVE */
+.narrative{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 22px;margin-bottom:18px;border-left:4px solid var(--blue)}
+.narrative-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--gray-400);margin-bottom:8px}
+.narrative p{font-size:12.5px;color:var(--gray-700);line-height:1.7}
+.narrative p+p{margin-top:6px}
+.n-good{color:var(--green);font-weight:700}
+.n-bad{color:var(--red);font-weight:700}
+.n-warn{color:var(--amber);font-weight:700}
+
+/* TOP 5 */
+.top5-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.top5-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.top5-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;background:var(--gray-50)}
+.top5-rank{font-size:10px;font-weight:700;color:var(--gray-400);width:16px;flex-shrink:0;text-align:center}
+.top5-hc{font-family:monospace;font-size:10px;font-weight:700;background:var(--gray-200);border-radius:4px;padding:1px 5px;flex-shrink:0}
+.top5-desc{font-size:11px;color:var(--gray-700);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.top5-val{font-size:11.5px;font-weight:700;flex-shrink:0}
+
+/* SORTABLE HEADERS */
+#summaryTable thead th{cursor:pointer;user-select:none;white-space:nowrap}
+#summaryTable thead th:first-child,#summaryTable thead th:nth-child(2){cursor:default}
+#summaryTable thead th.sort-asc::after{content:' ↑';font-size:9px;opacity:.8}
+#summaryTable thead th.sort-desc::after{content:' ↓';font-size:9px;opacity:.8}
+#summaryTable thead th:not(:first-child):not(:nth-child(2)):not(.sort-asc):not(.sort-desc):hover::after{content:' ⇅';font-size:9px;opacity:.4}
+
+/* PRINT STYLES */
+@media print{
+  body{background:#fff;font-size:11px}
+  .header{padding:12px 20px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .btn-print,.legend-bar .stat-chip{display:none!important}
+  .page{padding:8px 12px;max-width:100%}
+  .kpi-grid{grid-template-columns:repeat(4,1fr)}
+  .two-col{grid-template-columns:1fr 1fr}
+  .card{box-shadow:none;border:1px solid #e2e8f0;break-inside:avoid}
+  #drillCard,#alertsContainer .card{break-inside:avoid}
+  .chart-wrap{height:180px!important}
+  canvas{max-height:180px!important}
+  .narrative,.top5-grid,.kpi-grid,.ytd-row{break-inside:avoid}
+  footer{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>ATHERLABS — Budget vs Actual Dashboard</h1>
+      <div class="subtitle">Group Operating Cost Monitor &nbsp;·&nbsp; Currency: USD</div>
+    </div>
+    <div class="header-controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">📅 Period</span>
+        <select id="periodSelect" onchange="onPeriodChange()">
+          <option value="Jan-2026">January 2026</option>
+          <option value="Feb-2026">February 2026</option>
+          <option value="Mar-2026" selected>March 2026</option>
+        </select>
+      </div>
+      <button class="btn-print" onclick="window.print()">🖨️ Print / Export PDF</button>
+      <div class="badge">INTERNAL · CONFIDENTIAL</div>
+    </div>
+  </div>
+  <div class="legend-bar">
+    <div class="legend-item"><span class="dot" style="background:#16a34a"></span> Variance âm (−) = Tiết kiệm / Favorable</div>
+    <div class="legend-item"><span class="dot" style="background:#dc2626"></span> Variance dương (+) = Vượt chi / Unfavorable</div>
+    <div class="legend-item"><span class="dot" style="background:#94a3b8"></span> Variance = Actual − Budget</div>
+    <div id="periodChip" class="stat-chip" style="margin-left:auto">Mar 2026</div>
+  </div>
+</div>
+
+<div class="page">
+
+<!-- ══ KPI CARDS ══ -->
+<div class="kpi-grid" id="kpiGrid">
+  <!-- injected by JS -->
+</div>
+<div class="ytd-row" id="ytdRow">
+  <!-- injected by JS -->
+</div>
+
+<!-- ══ NARRATIVE ══ -->
+<div class="narrative" id="narrativeBox">
+  <div class="narrative-title">📝 Executive Summary — Auto-generated</div>
+  <div id="narrativeText"></div>
+</div>
+
+<!-- ══ TOP 5 VARIANCES ══ -->
+<div class="top5-grid" id="top5Grid"><!-- injected --></div>
+
+<!-- ══ CHARTS ROW 1 ══ -->
+<div class="two-col">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Budget vs Actual — Theo Category</span>
+      <span style="font-size:10px;color:var(--gray-400)">USD · click bar để filter</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" style="height:260px"><canvas id="barChart"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Cơ Cấu Actual Spend</span>
+      <span style="font-size:10px;color:var(--gray-400)">% of total</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" style="height:260px"><canvas id="donutChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CHARTS ROW 2 ══ -->
+<div class="two-col">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Variance $ — Theo Category</span>
+      <span style="font-size:10px;color:var(--gray-400)">Âm = Favorable 🟢</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" style="height:260px"><canvas id="varChart"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Tỷ Lệ Sử Dụng Budget (%)</span>
+      <span style="font-size:10px;color:var(--gray-400)">Actual ÷ Budget</span>
+    </div>
+    <div class="card-body" id="progressBody" style="overflow-y:auto;max-height:280px">
+      <!-- injected -->
+    </div>
+  </div>
+</div>
+
+<!-- ══ SUMMARY TABLE (Category totals only) ══ -->
+<div class="card" style="margin-bottom:16px" id="summaryCard">
+  <div class="card-header">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="card-title">📊 Tổng Hợp Theo Category</span>
+      <span style="font-size:10px;background:var(--blue-lt);color:var(--blue);border-radius:5px;padding:2px 8px;font-weight:600">Click vào row để xem chi tiết headcode ↓</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="ctrl-group" style="gap:6px">
+        <span style="font-size:10px;color:var(--gray-600);font-weight:600">Hiện:</span>
+        <select class="filter-select" id="showSelect" onchange="renderSummaryTable()" style="min-width:130px;font-size:11px">
+          <option value="all">Tất cả</option>
+          <option value="actual_only">Chỉ có Actual</option>
+          <option value="variance_pos">Vượt Budget 🔴</option>
+          <option value="variance_neg">Tiết kiệm 🟢</option>
+        </select>
+      </div>
+      <span id="periodLabel" style="font-size:10px;color:var(--gray-400)">Feb 2026</span>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table id="summaryTable">
+      <thead>
+        <tr>
+          <th style="width:52px;text-align:center;cursor:default">Code</th>
+          <th style="text-align:left;cursor:default">Category</th>
+          <th onclick="sortBy('bf')" title="Sort by Budget">Budget T.này</th>
+          <th onclick="sortBy('af')" title="Sort by Actual">Actual T.này</th>
+          <th onclick="sortBy('vf')" title="Sort by Variance $">Var $ T.này</th>
+          <th onclick="sortBy('pf')" title="Sort by Variance %">Var % T.này</th>
+          <th onclick="sortBy('ytdB')" title="Sort by Budget YTD">Budget YTD</th>
+          <th onclick="sortBy('ytdA')" title="Sort by Actual YTD">Actual YTD</th>
+          <th onclick="sortBy('ytdV')" title="Sort by Variance YTD">Var $ YTD</th>
+          <th style="width:36px;cursor:default"></th>
+        </tr>
+      </thead>
+      <tbody id="summaryBody"></tbody>
+      <tfoot id="summaryFoot"></tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- ══ DRILL-DOWN PANEL (Sub-headcodes for selected category) ══ -->
+<div class="card" id="drillCard" style="margin-bottom:20px;display:none">
+  <div class="card-header" style="background:var(--navy)">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#fff">🔍 Chi Tiết Headcode —</span>
+      <span id="drillTitle" style="font-size:12px;font-weight:700;color:#93c5fd"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="ctrl-group" style="gap:6px">
+        <span style="font-size:10px;color:rgba(255,255,255,.6);font-weight:600">Headcode:</span>
+        <select class="filter-select" id="hcSelect" onchange="renderDrillDown()"
+          style="min-width:220px;font-size:11px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff">
+          <option value="">— Tất cả headcode —</option>
+        </select>
+      </div>
+      <div class="ctrl-group" style="gap:6px">
+        <span style="font-size:10px;color:rgba(255,255,255,.6);font-weight:600">Hiện:</span>
+        <select class="filter-select" id="drillShowSelect" onchange="renderDrillDown()"
+          style="min-width:130px;font-size:11px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff">
+          <option value="all">Tất cả</option>
+          <option value="actual_only">Chỉ có Actual</option>
+          <option value="variance_pos">Vượt Budget 🔴</option>
+          <option value="variance_neg">Tiết kiệm 🟢</option>
+        </select>
+      </div>
+      <button onclick="closeDrill()"
+        style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:6px;color:#fff;padding:4px 10px;font-size:11px;cursor:pointer;font-weight:600">
+        ✕ Đóng
+      </button>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table id="drillTable">
+      <thead>
+        <tr>
+          <th style="width:100px;text-align:left">Headcode</th>
+          <th style="text-align:left">Mô tả</th>
+          <th>Budget T.này</th>
+          <th>Actual T.này</th>
+          <th>Var $ T.này</th>
+          <th>Var % T.này</th>
+          <th>Budget YTD</th>
+          <th>Actual YTD</th>
+          <th>Var $ YTD</th>
+        </tr>
+      </thead>
+      <tbody id="drillBody"></tbody>
+      <tfoot id="drillFoot"></tfoot>
+    </table>
+  </div>
+</div>
+
+</div><!-- /page -->
+
+<footer>ATHERLABS GROUP &nbsp;·&nbsp; Budget vs Actual Dashboard &nbsp;·&nbsp; F&A Team &nbsp;·&nbsp; CONFIDENTIAL &nbsp;·&nbsp; Updated: 08 Apr 2026</footer>
+
+<!-- ══════════════════════════════════════════════════
+     DATA STORE
+═══════════════════════════════════════════════════ -->
+<script>
+// ─── MASTER DATA ──────────────────────────────────────────────────────────────
+// Structure: { headcode, description, cat_roman, cat_name, level,
+//              bud:{Jan,Feb,...}, act:{Jan,Feb,...} }
+// level: 'cat' | 'sub' | 'item'
+// Budget values are period-specific (not cumulative)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PERIODS = ["Jan-2026","Feb-2026","Mar-2026"];
+
+const ITEMS = [
+  {
+    "hc": "BOF",
+    "desc": "I. Back-Office",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "cat",
+    "bud": {
+      "Jan": 270399,
+      "Feb": 267340,
+      "Mar": 256963
+    },
+    "act": {
+      "Jan": 272238,
+      "Feb": 255195,
+      "Mar": 245492
+    }
+  },
+  {
+    "hc": "SAL001",
+    "desc": "Salary",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 234271,
+      "Feb": 219271,
+      "Mar": 219272
+    },
+    "act": {
+      "Jan": 218228,
+      "Feb": 196550,
+      "Mar": 191187
+    }
+  },
+  {
+    "hc": "SAL001001",
+    "desc": "Net paid salary by USDT",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 74381,
+      "Feb": 74381,
+      "Mar": 74381
+    },
+    "act": {
+      "Jan": 94316,
+      "Feb": 89832,
+      "Mar": 91176
+    }
+  },
+  {
+    "hc": "SAL001002",
+    "desc": "Net paid salary by VND",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 117734,
+      "Feb": 117734,
+      "Mar": 117735
+    },
+    "act": {
+      "Jan": 89731,
+      "Feb": 90459,
+      "Mar": 84889
+    }
+  },
+  {
+    "hc": "SAL001003",
+    "desc": "PIT (%)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 13021,
+      "Feb": 13021,
+      "Mar": 13021
+    },
+    "act": {
+      "Jan": 5935,
+      "Feb": 3188,
+      "Mar": 3068
+    }
+  },
+  {
+    "hc": "SAL001004",
+    "desc": "Social Insurance - Paid by staff (phần 10.5 %)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 4193,
+      "Feb": 4193,
+      "Mar": 4193
+    },
+    "act": {
+      "Jan": 3743,
+      "Feb": 3685,
+      "Mar": 3433
+    }
+  },
+  {
+    "hc": "SAL001005",
+    "desc": "Social Insurance - Paid by Vihali (phần 21.5 %)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 8678,
+      "Feb": 8678,
+      "Mar": 8678
+    },
+    "act": {
+      "Jan": 7664,
+      "Feb": 7546,
+      "Mar": 7030
+    }
+  },
+  {
+    "hc": "SAL001006",
+    "desc": "Tax Allowance USDT",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 16220,
+      "Feb": 1220,
+      "Mar": 1220
+    },
+    "act": {
+      "Jan": 16840,
+      "Feb": 1840,
+      "Mar": 1590
+    }
+  },
+  {
+    "hc": "SAL001007",
+    "desc": "Equipment Allowance USDT",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 44,
+      "Feb": 44,
+      "Mar": 44
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "SAL003",
+    "desc": "Overtime",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 2000
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 13
+    }
+  },
+  {
+    "hc": "SAL004",
+    "desc": "Fixed Employee Benefits",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 2863,
+      "Feb": 11027,
+      "Mar": 4411
+    },
+    "act": {
+      "Jan": 3942,
+      "Feb": 4665,
+      "Mar": 11772
+    }
+  },
+  {
+    "hc": "SAL004004",
+    "desc": "Dining meals",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 50
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "SAL004005",
+    "desc": "Buddy",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 50,
+      "Feb": 50,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 107,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "SAL004006",
+    "desc": "Recharge time",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 2395
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "SAL004007",
+    "desc": "Sport allowance",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 1513,
+      "Feb": 95,
+      "Mar": 95
+    },
+    "act": {
+      "Jan": 258,
+      "Feb": 57,
+      "Mar": 57
+    }
+  },
+  {
+    "hc": "SAL004008",
+    "desc": "Birthday Gift",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 500,
+      "Feb": 500,
+      "Mar": 500
+    },
+    "act": {
+      "Jan": 418,
+      "Feb": 228,
+      "Mar": 152
+    }
+  },
+  {
+    "hc": "SAL004010",
+    "desc": "Wedding/New Born/ Sickness...",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 200,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 76,
+      "Feb": 91,
+      "Mar": 408
+    }
+  },
+  {
+    "hc": "SAL004012",
+    "desc": "Event 8/3-international women",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 570
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 475
+    }
+  },
+  {
+    "hc": "SAL004017",
+    "desc": "Event - Tet holiday",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 9582,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 4183,
+      "Mar": 6905
+    }
+  },
+  {
+    "hc": "SAL004018",
+    "desc": "Training & Developement",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 100,
+      "Feb": 100,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "SAL004019",
+    "desc": "Leadership Quarterly Offsite",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 3190,
+      "Feb": 0,
+      "Mar": 3775
+    }
+  },
+  {
+    "hc": "SAL004020",
+    "desc": "Other(USDC)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 500,
+      "Feb": 500,
+      "Mar": 500
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "SAL005",
+    "desc": "Variable Employee Benefits (Performance Bonus)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 1450,
+      "Feb": 1450,
+      "Mar": 1450
+    },
+    "act": {
+      "Jan": 1903,
+      "Feb": 7676,
+      "Mar": 20511
+    }
+  },
+  {
+    "hc": "SAL005001",
+    "desc": "Monthly P. Bonus (5% of net paid salary)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 450,
+      "Feb": 450,
+      "Mar": 450
+    },
+    "act": {
+      "Jan": 1903,
+      "Feb": 450,
+      "Mar": 450
+    }
+  },
+  {
+    "hc": "SAL005002",
+    "desc": "1st P. Bonus",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 1000,
+      "Feb": 1000,
+      "Mar": 1000
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 7226,
+      "Mar": 20061
+    }
+  },
+  {
+    "hc": "SAL006",
+    "desc": "Airplane ticket & meals & hotel & travel for biz trip",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 2000,
+      "Feb": 3042,
+      "Mar": 2000
+    },
+    "act": {
+      "Jan": 1658,
+      "Feb": 992,
+      "Mar": 186
+    }
+  },
+  {
+    "hc": "HRL001",
+    "desc": "Recruitment fee",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 100,
+      "Feb": 100,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "HRL001006",
+    "desc": "Referral Bonus",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 100,
+      "Feb": 100,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "HRL002",
+    "desc": "Management fees for Centralized Licenses",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 3000,
+      "Feb": 1080,
+      "Mar": 1080
+    },
+    "act": {
+      "Jan": 3656,
+      "Feb": 2907,
+      "Mar": 1256
+    }
+  },
+  {
+    "hc": "HRL002002",
+    "desc": "Others (token,...)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 200,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 800,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "HRL002003",
+    "desc": "ClickUp (Art Team, Blockchain Team)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 40,
+      "Feb": 40,
+      "Mar": 40
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "HRL002004",
+    "desc": "Notion",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 466,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "HRL002006",
+    "desc": "Google Mail, Google Docs, Google Sheet",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 489,
+      "Feb": 486,
+      "Mar": 486
+    }
+  },
+  {
+    "hc": "HRL002009",
+    "desc": "Claude AI",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 240,
+      "Feb": 240,
+      "Mar": 240
+    },
+    "act": {
+      "Jan": 169,
+      "Feb": 1980,
+      "Mar": 770
+    }
+  },
+  {
+    "hc": "HRL002010",
+    "desc": "CURSOR AI",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 600,
+      "Feb": 600,
+      "Mar": 600
+    },
+    "act": {
+      "Jan": 560,
+      "Feb": 441,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP002014",
+    "desc": "Figma",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 1920,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 1172,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF001",
+    "desc": "Office rental at HCM",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 16100,
+      "Feb": 16100,
+      "Mar": 16100
+    },
+    "act": {
+      "Jan": 23882,
+      "Feb": 34449,
+      "Mar": 14262
+    }
+  },
+  {
+    "hc": "OFF001001",
+    "desc": "Office rental fee",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 11200,
+      "Feb": 11200,
+      "Mar": 11200
+    },
+    "act": {
+      "Jan": 11065,
+      "Feb": 11065,
+      "Mar": 11065
+    }
+  },
+  {
+    "hc": "OFF001002",
+    "desc": "Electricity bills",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 2500,
+      "Feb": 2500,
+      "Mar": 2500
+    },
+    "act": {
+      "Jan": 2224,
+      "Feb": 2868,
+      "Mar": 2318
+    }
+  },
+  {
+    "hc": "OFF001003",
+    "desc": "Parking fee",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 900,
+      "Feb": 900,
+      "Mar": 900
+    },
+    "act": {
+      "Jan": 837,
+      "Feb": 818,
+      "Mar": 821
+    }
+  },
+  {
+    "hc": "OFF001004",
+    "desc": "Mocap Studio",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 1500,
+      "Feb": 1500,
+      "Mar": 1500
+    },
+    "act": {
+      "Jan": 9757,
+      "Feb": 19698,
+      "Mar": 58
+    }
+  },
+  {
+    "hc": "OFF002",
+    "desc": "Office rental at Ha Noi",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 2390,
+      "Feb": 2390,
+      "Mar": 2390
+    },
+    "act": {
+      "Jan": 2214,
+      "Feb": 2215,
+      "Mar": 1852
+    }
+  },
+  {
+    "hc": "OFF002001",
+    "desc": "Office rental fee",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 1900,
+      "Feb": 1900,
+      "Mar": 1900
+    },
+    "act": {
+      "Jan": 1837,
+      "Feb": 1837,
+      "Mar": 1837
+    }
+  },
+  {
+    "hc": "OFF002002",
+    "desc": "Electricity bills (included)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 450,
+      "Feb": 450,
+      "Mar": 450
+    },
+    "act": {
+      "Jan": 354,
+      "Feb": 356,
+      "Mar": 16
+    }
+  },
+  {
+    "hc": "OFF002003",
+    "desc": "Parking fee",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 40,
+      "Feb": 40,
+      "Mar": 40
+    },
+    "act": {
+      "Jan": 23,
+      "Feb": 23,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF004",
+    "desc": "Office rental at Da Nang",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 3010,
+      "Feb": 3010,
+      "Mar": 3010
+    },
+    "act": {
+      "Jan": 14335,
+      "Feb": 393,
+      "Mar": 365
+    }
+  },
+  {
+    "hc": "OFF004001",
+    "desc": "Office rental fee",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 2300,
+      "Feb": 2300,
+      "Mar": 2300
+    },
+    "act": {
+      "Jan": 14335,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF004002",
+    "desc": "Electricity bills",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 650,
+      "Feb": 650,
+      "Mar": 650
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 342,
+      "Mar": 315
+    }
+  },
+  {
+    "hc": "OFF004003",
+    "desc": "Parking fee",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 60,
+      "Feb": 60,
+      "Mar": 60
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 50,
+      "Mar": 50
+    }
+  },
+  {
+    "hc": "OFF008",
+    "desc": "IT Infracstructure",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 400,
+      "Feb": 4670,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 490,
+      "Feb": 3402,
+      "Mar": 1827
+    }
+  },
+  {
+    "hc": "OFF008001",
+    "desc": "Internet Fiber 200Eco+ VNPT Ha Noi office",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 400,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 1770
+    }
+  },
+  {
+    "hc": "OFF008002",
+    "desc": "Internet Fiber 200Eco+ VNPT Da Nang office",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 342,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF008004",
+    "desc": "Viettel Internet leased line in HCM office",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 3320,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 148,
+      "Feb": 3402,
+      "Mar": 57
+    }
+  },
+  {
+    "hc": "OFF008005",
+    "desc": "Internet Super 500-6T +IP Front - 6T HCM FPT",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 1350,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF003",
+    "desc": "Admin expenses of HCM locations",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 2370,
+      "Feb": 2940,
+      "Mar": 2640
+    },
+    "act": {
+      "Jan": 835,
+      "Feb": 918,
+      "Mar": 1118
+    }
+  },
+  {
+    "hc": "OFF003002",
+    "desc": "Snack & Drinks",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 550,
+      "Feb": 550,
+      "Mar": 550
+    },
+    "act": {
+      "Jan": 264,
+      "Feb": 291,
+      "Mar": 367
+    }
+  },
+  {
+    "hc": "OFF003003",
+    "desc": "LFG & Dinner & tea break",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 400,
+      "Feb": 400,
+      "Mar": 400
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF003004",
+    "desc": "Stationery, mineral water, express delivery, phone charges",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 400,
+      "Feb": 400,
+      "Mar": 400
+    },
+    "act": {
+      "Jan": 340,
+      "Feb": 172,
+      "Mar": 196
+    }
+  },
+  {
+    "hc": "OFF003005",
+    "desc": "Photocopy",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 50,
+      "Feb": 50,
+      "Mar": 50
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 13
+    }
+  },
+  {
+    "hc": "OFF003006",
+    "desc": "Cleaning service",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 500,
+      "Feb": 800,
+      "Mar": 350
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 394,
+      "Mar": 127
+    }
+  },
+  {
+    "hc": "OFF003007",
+    "desc": "Office Equipment",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 120,
+      "Feb": 120,
+      "Mar": 120
+    },
+    "act": {
+      "Jan": 168,
+      "Feb": 6,
+      "Mar": 89
+    }
+  },
+  {
+    "hc": "OFF003008",
+    "desc": "Womenday (20/10 & 8/3)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 450
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 207
+    }
+  },
+  {
+    "hc": "OFF003011",
+    "desc": "Back-up/ Contingency",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 200,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF003012",
+    "desc": "Plants Fee",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 30,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF003013",
+    "desc": "Tết Decoration",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 300,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF003014",
+    "desc": "Car operation",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 120,
+      "Feb": 120,
+      "Mar": 120
+    },
+    "act": {
+      "Jan": 64,
+      "Feb": 54,
+      "Mar": 119
+    }
+  },
+  {
+    "hc": "OFF005",
+    "desc": "Admin expenses of HN locations",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 650,
+      "Feb": 550,
+      "Mar": 650
+    },
+    "act": {
+      "Jan": 255,
+      "Feb": 270,
+      "Mar": 544
+    }
+  },
+  {
+    "hc": "OFF005002",
+    "desc": "Snack & Drinks",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 100,
+      "Feb": 100,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 51,
+      "Feb": 64,
+      "Mar": 48
+    }
+  },
+  {
+    "hc": "OFF005003",
+    "desc": "LFG & Dinner & tea break",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 100,
+      "Feb": 100,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF005004",
+    "desc": "Stationery, mineral water, express delivery, phone charges",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 50,
+      "Feb": 50,
+      "Mar": 50
+    },
+    "act": {
+      "Jan": 16,
+      "Feb": 17,
+      "Mar": 284
+    }
+  },
+  {
+    "hc": "OFF005006",
+    "desc": "Cleaning service",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 300,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 189,
+      "Feb": 189,
+      "Mar": 189
+    }
+  },
+  {
+    "hc": "OFF005007",
+    "desc": "Office Equipment",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 80,
+      "Feb": 80,
+      "Mar": 80
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF005008",
+    "desc": "Womenday (20/10 & 8/3)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 24
+    }
+  },
+  {
+    "hc": "OFF005011",
+    "desc": "Back-up/ Contingency",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 20,
+      "Feb": 20,
+      "Mar": 20
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF006",
+    "desc": "Admin expenses of DN locations",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 595,
+      "Feb": 510,
+      "Mar": 660
+    },
+    "act": {
+      "Jan": 286,
+      "Feb": 508,
+      "Mar": 466
+    }
+  },
+  {
+    "hc": "OFF006002",
+    "desc": "Snack & Drinks",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 100,
+      "Feb": 100,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 61,
+      "Feb": 80,
+      "Mar": 96
+    }
+  },
+  {
+    "hc": "OFF006003",
+    "desc": "LFG & Dinner & tea break",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 100,
+      "Feb": 100,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF006004",
+    "desc": "Stationery, mineral water, express delivery, phone charges",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 10,
+      "Feb": 10,
+      "Mar": 10
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 40,
+      "Mar": 18
+    }
+  },
+  {
+    "hc": "OFF006006",
+    "desc": "Photocopy",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 300,
+      "Feb": 230,
+      "Mar": 230
+    },
+    "act": {
+      "Jan": 225,
+      "Feb": 349,
+      "Mar": 270
+    }
+  },
+  {
+    "hc": "OFF006007",
+    "desc": "Office Equipment",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 50,
+      "Feb": 50,
+      "Mar": 50
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF006008",
+    "desc": "Womenday (20/10 & 8/3)",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 150
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 39
+    }
+  },
+  {
+    "hc": "OFF006011",
+    "desc": "Back-up/ Contingency",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 20,
+      "Feb": 20,
+      "Mar": 20
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 39,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF006012",
+    "desc": "Plants Fee",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 15,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 43
+    }
+  },
+  {
+    "hc": "OFF007",
+    "desc": "Others",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "sub",
+    "bud": {
+      "Jan": 1200,
+      "Feb": 1200,
+      "Mar": 1200
+    },
+    "act": {
+      "Jan": 553,
+      "Feb": 250,
+      "Mar": 133
+    }
+  },
+  {
+    "hc": "OFF007001",
+    "desc": "Visa (for biz trip) for visitor",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 200,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF007002",
+    "desc": "Lunch & Dinner & tea break requested by boss",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 200,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 553,
+      "Feb": 250,
+      "Mar": 133
+    }
+  },
+  {
+    "hc": "OFF007003",
+    "desc": "Ticket attending Events",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 500,
+      "Feb": 500,
+      "Mar": 500
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "OFF007006",
+    "desc": "Accommodation & airlines for remote staffs",
+    "roman": "I",
+    "cat": "Back-Office",
+    "level": "item",
+    "bud": {
+      "Jan": 300,
+      "Feb": 300,
+      "Mar": 300
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT",
+    "desc": "II. Marketing & Business",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "cat",
+    "bud": {
+      "Jan": 22346,
+      "Feb": 10346,
+      "Mar": 10346
+    },
+    "act": {
+      "Jan": 2367,
+      "Feb": 3186,
+      "Mar": 1998
+    }
+  },
+  {
+    "hc": "MKT001",
+    "desc": "Community Events (Discord/Twitter giveaway/rewards)",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 2000,
+      "Feb": 2000,
+      "Mar": 2000
+    },
+    "act": {
+      "Jan": 1213,
+      "Feb": 794,
+      "Mar": 813
+    }
+  },
+  {
+    "hc": "MKT001001",
+    "desc": "Collaborators",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 675,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT001002",
+    "desc": "Gaming events (in USDT)",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "item",
+    "bud": {
+      "Jan": 2000,
+      "Feb": 2000,
+      "Mar": 2000
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT001003",
+    "desc": "Gaming events (in token)",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 538,
+      "Feb": 794,
+      "Mar": 813
+    }
+  },
+  {
+    "hc": "MKT006",
+    "desc": "Marketing - Digital Platforms",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 3000,
+      "Feb": 3000,
+      "Mar": 3000
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT006002",
+    "desc": "Social Ads [Meta,X, Youtube, Tiktok reach]",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "item",
+    "bud": {
+      "Jan": 2000,
+      "Feb": 2000,
+      "Mar": 2000
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT006003",
+    "desc": "Online PR (IGN, PR marketing)",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "item",
+    "bud": {
+      "Jan": 1000,
+      "Feb": 1000,
+      "Mar": 1000
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT007",
+    "desc": "Marketing - KOL+Giveaway Activation (included Events/Campaign)",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 8600,
+      "Feb": 3600,
+      "Mar": 3600
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 1232,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT007001",
+    "desc": "Normal Giveaway (Sipher Token)",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 4000,
+      "Feb": 2000,
+      "Mar": 2000
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT007004",
+    "desc": "KOL Giveaway (Sipher Token)",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 2000,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT007006",
+    "desc": "KOL Giveaway (By Cash)",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 600,
+      "Feb": 600,
+      "Mar": 600
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT007007",
+    "desc": "KOL Posting (By Cash)",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 500,
+      "Feb": 500,
+      "Mar": 500
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT007008",
+    "desc": "Content Creator",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 500,
+      "Feb": 500,
+      "Mar": 500
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 1232,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT007008001",
+    "desc": "Content Creator-Personal",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "item",
+    "bud": {
+      "Jan": 500,
+      "Feb": 500,
+      "Mar": 500
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT007008002",
+    "desc": "Content Creator-Organization",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 1232,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT007009",
+    "desc": "Partnership (By cash/Token)",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 1000,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT008",
+    "desc": "Marketing - Material Production & Subscription",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 1346,
+      "Feb": 1346,
+      "Mar": 1346
+    },
+    "act": {
+      "Jan": 1138,
+      "Feb": 1144,
+      "Mar": 1169
+    }
+  },
+  {
+    "hc": "MKT008006",
+    "desc": "Sendgrid",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 60,
+      "Feb": 60,
+      "Mar": 60
+    },
+    "act": {
+      "Jan": 60,
+      "Feb": 60,
+      "Mar": 60
+    }
+  },
+  {
+    "hc": "MKT008009",
+    "desc": "Zendesk for Game and Meta Products",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 1,
+      "Feb": 1,
+      "Mar": 1
+    },
+    "act": {
+      "Jan": 1,
+      "Feb": 1,
+      "Mar": 1
+    }
+  },
+  {
+    "hc": "MKT008012",
+    "desc": ".ai tools",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 3
+    }
+  },
+  {
+    "hc": "MKT008012004",
+    "desc": "Research - AI tool - Seaart",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 3
+    }
+  },
+  {
+    "hc": "MKT008014",
+    "desc": "Streaming, online tools",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 30
+    }
+  },
+  {
+    "hc": "MKT008014001",
+    "desc": "Streaming",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 30
+    }
+  },
+  {
+    "hc": "MKT008015",
+    "desc": "Video, Creative tools for Marketing Support",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 85,
+      "Feb": 85,
+      "Mar": 85
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT008015001",
+    "desc": "Creative",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "item",
+    "bud": {
+      "Jan": 35,
+      "Feb": 35,
+      "Mar": 35
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT008015002",
+    "desc": "Others",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "item",
+    "bud": {
+      "Jan": 50,
+      "Feb": 50,
+      "Mar": 50
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT008017",
+    "desc": "X Verified Organizations",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 1200,
+      "Feb": 1200,
+      "Mar": 1200
+    },
+    "act": {
+      "Jan": 1077,
+      "Feb": 1083,
+      "Mar": 1075
+    }
+  },
+  {
+    "hc": "MKT009",
+    "desc": "Offline Marketing",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 7000,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT009001",
+    "desc": "Printed Magazine",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 7000,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "MKT010",
+    "desc": "Marketing - Contingency",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 400,
+      "Feb": 400,
+      "Mar": 400
+    },
+    "act": {
+      "Jan": 16,
+      "Feb": 16,
+      "Mar": 16
+    }
+  },
+  {
+    "hc": "MKT010003",
+    "desc": "Others",
+    "roman": "II",
+    "cat": "Marketing & Business",
+    "level": "sub",
+    "bud": {
+      "Jan": 400,
+      "Feb": 400,
+      "Mar": 400
+    },
+    "act": {
+      "Jan": 16,
+      "Feb": 16,
+      "Mar": 16
+    }
+  },
+  {
+    "hc": "GDP",
+    "desc": "III. Game Development & Production",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "cat",
+    "bud": {
+      "Jan": 28577,
+      "Feb": 37171,
+      "Mar": 43481
+    },
+    "act": {
+      "Jan": 12305,
+      "Feb": 17735,
+      "Mar": 6024
+    }
+  },
+  {
+    "hc": "GDP002",
+    "desc": "Game Engineering Infrastructure",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "sub",
+    "bud": {
+      "Jan": 27397,
+      "Feb": 36591,
+      "Mar": 42901
+    },
+    "act": {
+      "Jan": 866,
+      "Feb": 836,
+      "Mar": 567
+    }
+  },
+  {
+    "hc": "GDP002003",
+    "desc": "Redislabs",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 500,
+      "Feb": 500,
+      "Mar": 500
+    },
+    "act": {
+      "Jan": 374,
+      "Feb": 373,
+      "Mar": 373
+    }
+  },
+  {
+    "hc": "GDP002005",
+    "desc": "NewRelic",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 98,
+      "Feb": 46,
+      "Mar": 30
+    }
+  },
+  {
+    "hc": "GDP002006",
+    "desc": "AWS (Dev + Live)",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 500,
+      "Feb": 500,
+      "Mar": 500
+    },
+    "act": {
+      "Jan": 13,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP002007",
+    "desc": "Contingency 20%",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 420,
+      "Feb": 420,
+      "Mar": 420
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP002008",
+    "desc": "GCP (Google Cloud)",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 200,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 380,
+      "Feb": 390,
+      "Mar": 164
+    }
+  },
+  {
+    "hc": "GDP002009",
+    "desc": "CDN Services",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 200,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 27,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP003",
+    "desc": "Game Engineering License",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "sub",
+    "bud": {
+      "Jan": 380,
+      "Feb": 380,
+      "Mar": 380
+    },
+    "act": {
+      "Jan": 1187,
+      "Feb": 942,
+      "Mar": 1117
+    }
+  },
+  {
+    "hc": "GDP003002",
+    "desc": "Rider",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 50,
+      "Feb": 50,
+      "Mar": 50
+    },
+    "act": {
+      "Jan": 73,
+      "Feb": 73,
+      "Mar": 36
+    }
+  },
+  {
+    "hc": "GDP003003",
+    "desc": "Github",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 200,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 692,
+      "Feb": 569,
+      "Mar": 396
+    }
+  },
+  {
+    "hc": "GDP003004",
+    "desc": "Contingency 20%",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 50,
+      "Feb": 50,
+      "Mar": 50
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP003006",
+    "desc": "NPM",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 30,
+      "Feb": 30,
+      "Mar": 30
+    },
+    "act": {
+      "Jan": 14,
+      "Feb": 14,
+      "Mar": 14
+    }
+  },
+  {
+    "hc": "GDP003008",
+    "desc": "Unreal Plugin",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 50,
+      "Feb": 50,
+      "Mar": 50
+    },
+    "act": {
+      "Jan": 408,
+      "Feb": 285,
+      "Mar": 671
+    }
+  },
+  {
+    "hc": "GDP004",
+    "desc": "Game Production Out-sourcing",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 1904,
+      "Feb": 178,
+      "Mar": 100
+    }
+  },
+  {
+    "hc": "GDP004001",
+    "desc": "UI/UX",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 100,
+      "Feb": 100,
+      "Mar": 100
+    }
+  },
+  {
+    "hc": "GDP004004",
+    "desc": "Cascadeur",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 1804,
+      "Feb": 78,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP005",
+    "desc": "Game Production Content",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 8237,
+      "Feb": 15669,
+      "Mar": 4131
+    }
+  },
+  {
+    "hc": "GDP005001",
+    "desc": "Trailers & Cinematics (outsourced to Colory)",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 14919,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP005010",
+    "desc": "Action Direction & Choreography",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 8213,
+      "Feb": 0,
+      "Mar": 4106
+    }
+  },
+  {
+    "hc": "GDP005006",
+    "desc": "Lead writer",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 726,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP005006005",
+    "desc": "WU YUE ZHI",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 726,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP005009",
+    "desc": "Voice over",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 24,
+      "Feb": 24,
+      "Mar": 24
+    }
+  },
+  {
+    "hc": "GDP005009006",
+    "desc": "Audio Materials",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 24,
+      "Feb": 24,
+      "Mar": 24
+    }
+  },
+  {
+    "hc": "GDP007",
+    "desc": "Game Production Tool License",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "sub",
+    "bud": {
+      "Jan": 600,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 110,
+      "Feb": 110,
+      "Mar": 110
+    }
+  },
+  {
+    "hc": "GDP007001",
+    "desc": "AppStore",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 100,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP007002",
+    "desc": "Playstore",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 100,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP007004",
+    "desc": "Epic Games",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 200,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP007005",
+    "desc": "Steam",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 200,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP007006",
+    "desc": "Others",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 110,
+      "Feb": 110,
+      "Mar": 110
+    }
+  },
+  {
+    "hc": "GDP008",
+    "desc": "Team Improvement",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "sub",
+    "bud": {
+      "Jan": 200,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GDP008001",
+    "desc": "Course for learning, book, unreal materials",
+    "roman": "III",
+    "cat": "Game Development & Production",
+    "level": "item",
+    "bud": {
+      "Jan": 200,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "BAD",
+    "desc": "IV. Blockchain & Development",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "cat",
+    "bud": {
+      "Jan": 4739,
+      "Feb": 4650,
+      "Mar": 4650
+    },
+    "act": {
+      "Jan": 5005,
+      "Feb": 3136,
+      "Mar": 3204
+    }
+  },
+  {
+    "hc": "BAD001",
+    "desc": "General Operation",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "sub",
+    "bud": {
+      "Jan": 1239,
+      "Feb": 1150,
+      "Mar": 1150
+    },
+    "act": {
+      "Jan": 516,
+      "Feb": 936,
+      "Mar": 1004
+    }
+  },
+  {
+    "hc": "BAD001001",
+    "desc": "Github",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "item",
+    "bud": {
+      "Jan": 20,
+      "Feb": 20,
+      "Mar": 20
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "BAD001002",
+    "desc": "Cloudflare",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "item",
+    "bud": {
+      "Jan": 100,
+      "Feb": 100,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 83,
+      "Feb": 81,
+      "Mar": 84
+    }
+  },
+  {
+    "hc": "BAD001003",
+    "desc": "Node provider (Infura, Alchemy, Ankr, Quicknode,...)",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "item",
+    "bud": {
+      "Jan": 350,
+      "Feb": 350,
+      "Mar": 350
+    },
+    "act": {
+      "Jan": 140,
+      "Feb": 331,
+      "Mar": 129
+    }
+  },
+  {
+    "hc": "BAD001007",
+    "desc": "Domain( Namecheap, Mat Bao...)",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "item",
+    "bud": {
+      "Jan": 120,
+      "Feb": 120,
+      "Mar": 120
+    },
+    "act": {
+      "Jan": 58,
+      "Feb": 0,
+      "Mar": 179
+    }
+  },
+  {
+    "hc": "BAD001013",
+    "desc": "Plus chat GPT",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "item",
+    "bud": {
+      "Jan": 400,
+      "Feb": 400,
+      "Mar": 400
+    },
+    "act": {
+      "Jan": 234,
+      "Feb": 524,
+      "Mar": 613
+    }
+  },
+  {
+    "hc": "BAD001014",
+    "desc": "Others (Coinmarket, Coingecko, fastforex.io api, ...)",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "item",
+    "bud": {
+      "Jan": 149,
+      "Feb": 60,
+      "Mar": 60
+    },
+    "act": {
+      "Jan": 2,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "BAD001017",
+    "desc": "SuperBridge",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "item",
+    "bud": {
+      "Jan": 100,
+      "Feb": 100,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "BAD003",
+    "desc": "Smart Contract operation (use ETH)",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "sub",
+    "bud": {
+      "Jan": 500,
+      "Feb": 500,
+      "Mar": 500
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "BAD003003",
+    "desc": "Funki rollups gas (use ETH)",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "item",
+    "bud": {
+      "Jan": 500,
+      "Feb": 500,
+      "Mar": 500
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "BAD004",
+    "desc": "3rd Party Service Providers",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "sub",
+    "bud": {
+      "Jan": 2200,
+      "Feb": 2200,
+      "Mar": 2200
+    },
+    "act": {
+      "Jan": 4400,
+      "Feb": 2200,
+      "Mar": 2200
+    }
+  },
+  {
+    "hc": "BAD004004",
+    "desc": "Alt Layer (OP Stack solution)",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "item",
+    "bud": {
+      "Jan": 2200,
+      "Feb": 2200,
+      "Mar": 2200
+    },
+    "act": {
+      "Jan": 4400,
+      "Feb": 2200,
+      "Mar": 2200
+    }
+  },
+  {
+    "hc": "TIC001",
+    "desc": "Technical Infrastructure Cost - GAIA",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "sub",
+    "bud": {
+      "Jan": 800,
+      "Feb": 800,
+      "Mar": 800
+    },
+    "act": {
+      "Jan": 89,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "TIC00103",
+    "desc": "\b3rd Party Service - Runpod",
+    "roman": "IV",
+    "cat": "Blockchain & Development",
+    "level": "item",
+    "bud": {
+      "Jan": 800,
+      "Feb": 800,
+      "Mar": 800
+    },
+    "act": {
+      "Jan": 89,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "ART",
+    "desc": "V. Art",
+    "roman": "V",
+    "cat": "Art",
+    "level": "cat",
+    "bud": {
+      "Jan": 980,
+      "Feb": 980,
+      "Mar": 16349
+    },
+    "act": {
+      "Jan": 5185,
+      "Feb": 5696,
+      "Mar": 13846
+    }
+  },
+  {
+    "hc": "ART001",
+    "desc": "Software License/ Apps fee",
+    "roman": "V",
+    "cat": "Art",
+    "level": "sub",
+    "bud": {
+      "Jan": 980,
+      "Feb": 980,
+      "Mar": 16349
+    },
+    "act": {
+      "Jan": 5185,
+      "Feb": 276,
+      "Mar": 9940
+    }
+  },
+  {
+    "hc": "ART001004",
+    "desc": "Adobe Photoshop",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 2435
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "ART001005",
+    "desc": "Substance",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 440
+    },
+    "act": {
+      "Jan": 25,
+      "Feb": 25,
+      "Mar": 25
+    }
+  },
+  {
+    "hc": "ART001008",
+    "desc": "Maya",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 11710
+    },
+    "act": {
+      "Jan": 1298,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "ART001012",
+    "desc": "Adobe Premiere",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 392
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "ART001013",
+    "desc": "After Effect",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 392
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "ART001017",
+    "desc": "Tech Art Softwares/Plugins",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 90,
+      "Feb": 90,
+      "Mar": 90
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "ART001019",
+    "desc": "Environment Asset Packages & Textures Set (For each new world)",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 400,
+      "Feb": 400,
+      "Mar": 400
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "ART001021",
+    "desc": "VFX",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 90,
+      "Feb": 90,
+      "Mar": 90
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "ART001026",
+    "desc": "Digital Art Software",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 400,
+      "Feb": 400,
+      "Mar": 400
+    },
+    "act": {
+      "Jan": 3662,
+      "Feb": 50,
+      "Mar": 9717
+    }
+  },
+  {
+    "hc": "ART001027",
+    "desc": "Game Development Assets",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 3,
+      "Feb": 3,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "ART001028",
+    "desc": "Polygonflow Dash",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 198,
+      "Feb": 198,
+      "Mar": 198
+    }
+  },
+  {
+    "hc": "ART002",
+    "desc": "Game Production (Outsourcing)",
+    "roman": "V",
+    "cat": "Art",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 5420,
+      "Mar": 3907
+    }
+  },
+  {
+    "hc": "ART002001",
+    "desc": "OW",
+    "roman": "V",
+    "cat": "Art",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 3529,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "ART002001007",
+    "desc": "Next packages",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 3529,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "ART002006",
+    "desc": "Chinese OS Vendors",
+    "roman": "V",
+    "cat": "Art",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 1891,
+      "Mar": 3907
+    }
+  },
+  {
+    "hc": "ART002006002",
+    "desc": "JIANG XIAO YI",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 1891,
+      "Mar": 1891
+    }
+  },
+  {
+    "hc": "ART002006003",
+    "desc": "Zhao Gang",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 1574
+    }
+  },
+  {
+    "hc": "ART002006005",
+    "desc": "ZHURUI",
+    "roman": "V",
+    "cat": "Art",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 441
+    }
+  },
+  {
+    "hc": "DEP",
+    "desc": "VI. Procurement",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "cat",
+    "bud": {
+      "Jan": 29250,
+      "Feb": 1350,
+      "Mar": 1350
+    },
+    "act": {
+      "Jan": 1216,
+      "Feb": 145,
+      "Mar": 2211
+    }
+  },
+  {
+    "hc": "DEP001",
+    "desc": "PROCUREMENT - HO CHI MINH OFFICE",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "sub",
+    "bud": {
+      "Jan": 4750,
+      "Feb": 1250,
+      "Mar": 1250
+    },
+    "act": {
+      "Jan": 1216,
+      "Feb": 145,
+      "Mar": 2211
+    }
+  },
+  {
+    "hc": "DEP001001",
+    "desc": "Computers and Accessories",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "sub",
+    "bud": {
+      "Jan": 4500,
+      "Feb": 1000,
+      "Mar": 1000
+    },
+    "act": {
+      "Jan": 780,
+      "Feb": 144,
+      "Mar": 2204
+    }
+  },
+  {
+    "hc": "DEP001001001",
+    "desc": "Desktop PC",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "item",
+    "bud": {
+      "Jan": 3000,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP001001008",
+    "desc": "UPS",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "item",
+    "bud": {
+      "Jan": 500,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP001001012",
+    "desc": "Others",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "item",
+    "bud": {
+      "Jan": 1000,
+      "Feb": 1000,
+      "Mar": 1000
+    },
+    "act": {
+      "Jan": 780,
+      "Feb": 144,
+      "Mar": 2204
+    }
+  },
+  {
+    "hc": "DEP001003",
+    "desc": "TV & other devices for meeting room",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "sub",
+    "bud": {
+      "Jan": 50,
+      "Feb": 50,
+      "Mar": 50
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP001005",
+    "desc": "Back-up/ Contingency",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "sub",
+    "bud": {
+      "Jan": 200,
+      "Feb": 200,
+      "Mar": 200
+    },
+    "act": {
+      "Jan": 436,
+      "Feb": 1,
+      "Mar": 8
+    }
+  },
+  {
+    "hc": "DEP002",
+    "desc": "PROCUREMENT - HA NOI OFFICE",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "sub",
+    "bud": {
+      "Jan": 1250,
+      "Feb": 100,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP002001",
+    "desc": "Computers and Accessories",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "sub",
+    "bud": {
+      "Jan": 1150,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP002001008",
+    "desc": "UPS",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "item",
+    "bud": {
+      "Jan": 150,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP002001012",
+    "desc": "Others",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "item",
+    "bud": {
+      "Jan": 1000,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP002005",
+    "desc": "Back-up/ Contingency",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "sub",
+    "bud": {
+      "Jan": 100,
+      "Feb": 100,
+      "Mar": 100
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP003",
+    "desc": "PROCUREMENT - DA NANG OFFICE",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "sub",
+    "bud": {
+      "Jan": 23250,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP003001",
+    "desc": "Computers and Accessories",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "sub",
+    "bud": {
+      "Jan": 1150,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP003001008",
+    "desc": "UPS",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "item",
+    "bud": {
+      "Jan": 150,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP003001012",
+    "desc": "Others",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "item",
+    "bud": {
+      "Jan": 1000,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP003004",
+    "desc": "ID & ME works for Da Nang location",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "sub",
+    "bud": {
+      "Jan": 22000,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP003004001",
+    "desc": "- TND's contract & Decox's contract",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "item",
+    "bud": {
+      "Jan": 20000,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP003004004",
+    "desc": "- Labour cost for ELV works",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "item",
+    "bud": {
+      "Jan": 2000,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "DEP003005",
+    "desc": "Back-up/ Contingency",
+    "roman": "VI",
+    "cat": "Procurement",
+    "level": "sub",
+    "bud": {
+      "Jan": 100,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "LGS",
+    "desc": "VII. Legal",
+    "roman": "VII",
+    "cat": "Legal",
+    "level": "cat",
+    "bud": {
+      "Jan": 6076,
+      "Feb": 2350,
+      "Mar": 17514
+    },
+    "act": {
+      "Jan": 7625,
+      "Feb": 0,
+      "Mar": 13314
+    }
+  },
+  {
+    "hc": "LGS002",
+    "desc": "Dentons and relevant counsels consult in IP matters",
+    "roman": "VII",
+    "cat": "Legal",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 1040,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "LGS002006",
+    "desc": "Trademark sipher for Dopa (Madrid)",
+    "roman": "VII",
+    "cat": "Legal",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 1040,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "LGS011",
+    "desc": "Engage external counsels for relevant matters (if any)",
+    "roman": "VII",
+    "cat": "Legal",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 5000
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "LGS011003",
+    "desc": "HULI/Group",
+    "roman": "VII",
+    "cat": "Legal",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 5000
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "LGS013",
+    "desc": "Dentons + RHT to advise on Series A Funding Round",
+    "roman": "VII",
+    "cat": "Legal",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 12514
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 12514
+    }
+  },
+  {
+    "hc": "LGS013001",
+    "desc": "Dentons",
+    "roman": "VII",
+    "cat": "Legal",
+    "level": "item",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 12514
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 12514
+    }
+  },
+  {
+    "hc": "LGS023",
+    "desc": "Vietnam entity - Gov fee",
+    "roman": "VII",
+    "cat": "Legal",
+    "level": "sub",
+    "bud": {
+      "Jan": 50,
+      "Feb": 50,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "LGS026",
+    "desc": "Sipher G1 Approval relationship fees (coffee, meal, drink, ...)",
+    "roman": "VII",
+    "cat": "Legal",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 1500,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "LGS028",
+    "desc": "Annual Nominee Director + Shareholders",
+    "roman": "VII",
+    "cat": "Legal",
+    "level": "sub",
+    "bud": {
+      "Jan": 6026,
+      "Feb": 800,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 6585,
+      "Feb": 0,
+      "Mar": 800
+    }
+  },
+  {
+    "hc": "FA",
+    "desc": "VIII. Finance & Accounting",
+    "roman": "VIII",
+    "cat": "Finance & Accounting",
+    "level": "cat",
+    "bud": {
+      "Jan": 11952,
+      "Feb": 12012,
+      "Mar": 12874
+    },
+    "act": {
+      "Jan": 9589,
+      "Feb": 6496,
+      "Mar": 10122
+    }
+  },
+  {
+    "hc": "FA001",
+    "desc": "Cloud Accounting System for 5 Entities",
+    "roman": "VIII",
+    "cat": "Finance & Accounting",
+    "level": "sub",
+    "bud": {
+      "Jan": 990,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 903,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "FA002",
+    "desc": "Accounting out-sources service for Group",
+    "roman": "VIII",
+    "cat": "Finance & Accounting",
+    "level": "sub",
+    "bud": {
+      "Jan": 1154,
+      "Feb": 545,
+      "Mar": 1050
+    },
+    "act": {
+      "Jan": 1154,
+      "Feb": 0,
+      "Mar": 1050
+    }
+  },
+  {
+    "hc": "FA003",
+    "desc": "Interest expenses",
+    "roman": "VIII",
+    "cat": "Finance & Accounting",
+    "level": "sub",
+    "bud": {
+      "Jan": 9333,
+      "Feb": 9333,
+      "Mar": 9333
+    },
+    "act": {
+      "Jan": 6716,
+      "Feb": 5237,
+      "Mar": 7291
+    }
+  },
+  {
+    "hc": "FA004",
+    "desc": "Other expenses ( bank fee, fomopay fee...)",
+    "roman": "VIII",
+    "cat": "Finance & Accounting",
+    "level": "sub",
+    "bud": {
+      "Jan": 426,
+      "Feb": 731,
+      "Mar": 694
+    },
+    "act": {
+      "Jan": 437,
+      "Feb": 285,
+      "Mar": 457
+    }
+  },
+  {
+    "hc": "FA006",
+    "desc": "Tax expenses (CIT, business tax…)",
+    "roman": "VIII",
+    "cat": "Finance & Accounting",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 330
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 1
+    }
+  },
+  {
+    "hc": "FA007",
+    "desc": "Audit fee, Accounting Software, Tokens, Local Banks fee for Vihali only",
+    "roman": "VIII",
+    "cat": "Finance & Accounting",
+    "level": "sub",
+    "bud": {
+      "Jan": 49,
+      "Feb": 803,
+      "Mar": 1467
+    },
+    "act": {
+      "Jan": 379,
+      "Feb": 0,
+      "Mar": 1323
+    }
+  },
+  {
+    "hc": "FA008",
+    "desc": "Gift for Banks, States for Tet, Moon cake, ... for Vihali",
+    "roman": "VIII",
+    "cat": "Finance & Accounting",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 600,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 973,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "SGP",
+    "desc": "IX. Publishing",
+    "roman": "IX",
+    "cat": "Publishing",
+    "level": "cat",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 24,
+      "Feb": 24,
+      "Mar": 24
+    }
+  },
+  {
+    "hc": "SGP001002",
+    "desc": "Domain registration",
+    "roman": "IX",
+    "cat": "Publishing",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 24,
+      "Feb": 24,
+      "Mar": 24
+    }
+  },
+  {
+    "hc": "SGP001002003",
+    "desc": "SUPER PUBLISHING",
+    "roman": "IX",
+    "cat": "Publishing",
+    "level": "sub",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 24,
+      "Feb": 24,
+      "Mar": 24
+    }
+  },
+  {
+    "hc": "GPM",
+    "desc": "X. Game Live Ops Performance Marketing",
+    "roman": "X",
+    "cat": "Game Live Ops Performance Marketing",
+    "level": "cat",
+    "bud": {
+      "Jan": 600,
+      "Feb": 600,
+      "Mar": 600
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GPM001",
+    "desc": "UA Testing",
+    "roman": "X",
+    "cat": "Game Live Ops Performance Marketing",
+    "level": "sub",
+    "bud": {
+      "Jan": 300,
+      "Feb": 300,
+      "Mar": 300
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GPM001003",
+    "desc": "Others",
+    "roman": "X",
+    "cat": "Game Live Ops Performance Marketing",
+    "level": "sub",
+    "bud": {
+      "Jan": 300,
+      "Feb": 300,
+      "Mar": 300
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "GPM003",
+    "desc": "UA Creative Freelancer",
+    "roman": "X",
+    "cat": "Game Live Ops Performance Marketing",
+    "level": "sub",
+    "bud": {
+      "Jan": 300,
+      "Feb": 300,
+      "Mar": 300
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  },
+  {
+    "hc": "FUN",
+    "desc": "XI. FUNKI Mainnet Live Ops Performance Marketing",
+    "roman": "XI",
+    "cat": "FUNKI Mainnet Live Ops Performance Marketing",
+    "level": "cat",
+    "bud": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    },
+    "act": {
+      "Jan": 0,
+      "Feb": 0,
+      "Mar": 0
+    }
+  }
+];
+
+const CATS_DEF = [
+  {
+    "roman": "I",
+    "name": "Back-Office"
+  },
+  {
+    "roman": "II",
+    "name": "Marketing & Business"
+  },
+  {
+    "roman": "III",
+    "name": "Game Development & Production"
+  },
+  {
+    "roman": "IV",
+    "name": "Blockchain & Development"
+  },
+  {
+    "roman": "V",
+    "name": "Art"
+  },
+  {
+    "roman": "VI",
+    "name": "Procurement"
+  },
+  {
+    "roman": "VII",
+    "name": "Legal"
+  },
+  {
+    "roman": "VIII",
+    "name": "Finance & Accounting"
+  },
+  {
+    "roman": "IX",
+    "name": "Publishing"
+  },
+  {
+    "roman": "X",
+    "name": "Game Live Ops Performance Marketing"
+  },
+  {
+    "roman": "XI",
+    "name": "FUNKI Mainnet Live Ops Performance Marketing"
+  }
+];
+
+const ALERTS = {
+  "Jan-2026": [
+    {
+      "type": "danger",
+      "icon": "🔴",
+      "title": "SAL001001 — Overspend +$19,935",
+      "body": "Net paid salary by USDT: Actual $94,316 vs Budget $74,381. 26.8% vs budget."
+    },
+    {
+      "type": "danger",
+      "icon": "🔴",
+      "title": "OFF004001 — Overspend +$12,035",
+      "body": "Office rental fee: Actual $14,335 vs Budget $2,300. 523.3% vs budget."
+    },
+    {
+      "type": "danger",
+      "icon": "🔴",
+      "title": "OFF001004 — Overspend +$8,257",
+      "body": "Mocap Studio: Actual $9,757 vs Budget $1,500. 550.5% vs budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "SAL001002 — Underspend $28,003",
+      "body": "Net paid salary by VND: Actual $89,731 vs Budget $117,734. 23.8% below budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "GDP002 — Underspend $26,531",
+      "body": "Game Engineering Infrastructure: Actual $866 vs Budget $27,397. 96.8% below budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "DEP003 — Underspend $23,250",
+      "body": "PROCUREMENT - DA NANG OFFICE: Actual $0 vs Budget $23,250. 100.0% below budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "Jan-2026 overall — Favorable $59,365",
+      "body": "Total Actual $315,554 vs Budget $374,919. YTD variance: $59,365."
+    }
+  ],
+  "Feb-2026": [
+    {
+      "type": "danger",
+      "icon": "🔴",
+      "title": "OFF001 — Overspend +$18,349",
+      "body": "Office rental at HCM: Actual $34,449 vs Budget $16,100. 114.0% vs budget."
+    },
+    {
+      "type": "warn",
+      "icon": "🟡",
+      "title": "GDP005 — Unbudgeted actual $15,669",
+      "body": "Game Production Content: Actual $15,669 vs Budget $0. No budget baseline."
+    },
+    {
+      "type": "danger",
+      "icon": "🔴",
+      "title": "SAL001001 — Overspend +$15,451",
+      "body": "Net paid salary by USDT: Actual $89,832 vs Budget $74,381. 20.8% vs budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "GDP002 — Underspend $35,755",
+      "body": "Game Engineering Infrastructure: Actual $836 vs Budget $36,591. 97.7% below budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "SAL001002 — Underspend $27,275",
+      "body": "Net paid salary by VND: Actual $90,459 vs Budget $117,734. 23.2% below budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "SAL001003 — Underspend $9,833",
+      "body": "PIT (%): Actual $3,188 vs Budget $13,021. 75.5% below budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "Feb-2026 overall — Favorable $45,186",
+      "body": "Total Actual $291,613 vs Budget $336,799. YTD variance: $104,551."
+    }
+  ],
+  "Mar-2026": [
+    {
+      "type": "danger",
+      "icon": "🔴",
+      "title": "SAL005002 — Overspend +$19,061",
+      "body": "1st P. Bonus: Actual $20,061 vs Budget $1,000. 1906.1% vs budget."
+    },
+    {
+      "type": "danger",
+      "icon": "🔴",
+      "title": "SAL001001 — Overspend +$16,795",
+      "body": "Net paid salary by USDT: Actual $91,176 vs Budget $74,381. 22.6% vs budget."
+    },
+    {
+      "type": "danger",
+      "icon": "🔴",
+      "title": "ART001026 — Overspend +$9,317",
+      "body": "Digital Art Software: Actual $9,717 vs Budget $400. 2329.3% vs budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "GDP002 — Underspend $42,334",
+      "body": "Game Engineering Infrastructure: Actual $567 vs Budget $42,901. 98.7% below budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "SAL001002 — Underspend $32,846",
+      "body": "Net paid salary by VND: Actual $84,889 vs Budget $117,735. 27.9% below budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "ART001008 — Underspend $11,710",
+      "body": "Maya: Actual $0 vs Budget $11,710. 100.0% below budget."
+    },
+    {
+      "type": "good",
+      "icon": "🟢",
+      "title": "Mar-2026 overall — Favorable $67,892",
+      "body": "Total Actual $296,235 vs Budget $364,127. YTD variance: $172,443."
+    }
+  ]
+};
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let currentPeriod = 'Mar-2026';
+let charts = {};
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function getPeriodIndex(p) { return PERIODS.indexOf(p); }
+
+function getYTD(item, period) {
+  const idx = getPeriodIndex(period);
+  let sb=0, sa=0;
+  for (let i=0;i<=idx;i++){
+    const k = PERIODS[i].split('-')[0]; // 'Jan','Feb',...
+    sb += (item.bud[k]||0);
+    sa += (item.act[k]||0);
+  }
+  return {bud:sb, act:sa};
+}
+
+function getBF(item, period) {
+  const k = period.split('-')[0];
+  return {bud: item.bud[k]||0, act: item.act[k]||0};
+}
+
+function fmtN(n){
+  if(n===null||n===undefined) return '<span style="color:#ccc">—</span>';
+  if(n===0) return '<span style="color:#cbd5e1">—</span>';
+  return Math.abs(n).toLocaleString('en');
+}
+function fmtVar(n){
+  if(!n||n===0) return '<span style="color:#cbd5e1">—</span>';
+  const s = Math.abs(n).toLocaleString('en');
+  return n>0 ? `<span class="var-pos">+${s}</span>` : `<span class="var-neg">(${s})</span>`;
+}
+function fmtPct(v, b){
+  if(!b) return v!==0?'<span class="pct-pos">N/A</span>':'<span style="color:#cbd5e1">—</span>';
+  const p = (v/b*100).toFixed(1);
+  if(v>0) return `<span class="pct-pos">+${p}%</span>`;
+  if(v<0) return `<span class="pct-neg">${p}%</span>`;
+  return '—';
+}
+function usd(n){return n?'$'+Math.abs(n).toLocaleString('en'):'—';}
+
+// ─── PERIOD CHANGE ────────────────────────────────────────────────────────────
+function onPeriodChange(){
+  currentPeriod = document.getElementById('periodSelect').value;
+  const [mo, yr] = currentPeriod.split('-');
+  document.getElementById('periodLabel').textContent = `${mo} ${yr}`;
+  document.getElementById('periodChip').textContent = `${mo} ${yr}`;
+  // Reset drill + sort on period change
+  selectedCatRoman = null;
+  sortKey = null; sortDir = -1;
+  document.getElementById('drillCard').style.display = 'none';
+  document.querySelectorAll('#summaryTable thead th').forEach(th=>th.classList.remove('sort-asc','sort-desc'));
+  renderKPIs();
+  renderNarrative();
+  renderTop5();
+  renderCharts();
+  renderProgress();
+  renderAlerts();
+  renderSummaryTable();
+}
+
+// ─── COMPUTE SUMMARY ─────────────────────────────────────────────────────────
+function getSummary(period){
+  const k = period.split('-')[0];
+  return CATS_DEF.map(cd => {
+    const cat = ITEMS.find(x=>x.level==='cat'&&x.roman===cd.roman);
+    if(!cat) return {...cd, bf:0, af:0, ytdB:0, ytdA:0};
+    const bf = cat.bud[k]||0;
+    const af = cat.act[k]||0;
+    const {bud:ytdB, act:ytdA} = getYTD(cat, period);
+    return {...cd, bf, af, ytdB, ytdA};
+  });
+}
+
+function getGrand(period){
+  const k = period.split('-')[0];
+  const catItems = ITEMS.filter(x=>x.level==='cat');
+  let bf=0,af=0,ytdB=0,ytdA=0;
+  catItems.forEach(c=>{
+    bf+=c.bud[k]||0; af+=c.act[k]||0;
+    const y=getYTD(c,period); ytdB+=y.bud; ytdA+=y.act;
+  });
+  return {bf,af,ytdB,ytdA};
+}
+
+// ─── KPI RENDER ──────────────────────────────────────────────────────────────
+function renderKPIs(){
+  const g = getGrand(currentPeriod);
+  const var1 = g.af - g.bf;
+  const pct1 = g.bf ? var1/g.bf*100 : 0;
+  const varY = g.ytdA - g.ytdB;
+  const pctY = g.ytdB ? varY/g.ytdB*100 : 0;
+
+  const cards = [
+    {label:'Budget Tháng Này', val:usd(g.bf),  cls:'blue',  sub:'Planned spend', icon:'📋'},
+    {label:'Actual Tháng Này', val:usd(g.af),  cls: g.af<=g.bf?'green':'red', sub:`${g.bf?(g.af/g.bf*100).toFixed(1):0}% of budget`, icon:'✅'},
+    {label:'Variance $',       val:(var1<0?'(':'+')+Math.abs(var1).toLocaleString('en')+')', cls:var1<=0?'green':'red',
+     sub:var1<=0?'🟢 Tiết kiệm / Favorable':'🔴 Vượt chi / Unfavorable', icon:'💰'},
+    {label:'Variance %',       val:(pct1<0?'':'+')+(pct1.toFixed(1))+'%', cls:pct1<=0?'green':'red',
+     sub:pct1<=0?'Under budget':'Over budget', icon:'📊'},
+  ];
+  document.getElementById('kpiGrid').innerHTML = cards.map(c=>`
+    <div class="kpi-card ${c.cls}">
+      <div class="kpi-label">${c.label}</div>
+      <div class="kpi-value ${c.cls}">${c.val}</div>
+      <div class="kpi-sub">${c.sub}</div>
+      <div class="kpi-icon">${c.icon}</div>
+    </div>`).join('');
+
+  const ytdCards = [
+    {label:'Budget YTD', val:usd(g.ytdB), color:'var(--blue)'},
+    {label:'Actual YTD', val:usd(g.ytdA), color:g.ytdA<=g.ytdB?'var(--green)':'var(--red)'},
+    {label:'Variance $ YTD', val:(varY<=0?'(':'+')+(Math.abs(varY).toLocaleString('en'))+(varY<=0?')':''),
+     color:varY<=0?'var(--green)':'var(--red)'},
+    {label:'Variance % YTD', val:(pctY<0?'':'+')+(pctY.toFixed(1))+'%', color:pctY<=0?'var(--green)':'var(--red)'},
+  ];
+  document.getElementById('ytdRow').innerHTML = ytdCards.map(c=>`
+    <div class="ytd-card">
+      <div><div class="ytd-label">${c.label}</div>
+      <div class="ytd-value" style="color:${c.color}">${c.val}</div></div>
+    </div>`).join('');
+}
+
+// ─── CHARTS ───────────────────────────────────────────────────────────────────
+function renderCharts(){
+  const sum = getSummary(currentPeriod);
+  const labels = sum.map(c=>c.name);
+  const budF = sum.map(c=>c.bf);
+  const actF = sum.map(c=>c.af);
+  const varF = sum.map(c=>c.af-c.bf);
+
+  const BLUE='#2563EB', GREEN='#16a34a', RED='#dc2626';
+  const LBLUE='rgba(37,99,235,.15)', LGREEN='rgba(22,163,74,.2)';
+
+  const baseOpts = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{font:{size:10},boxWidth:10}}},
+    scales:{
+      y:{grid:{color:'#f1f5f9'},ticks:{font:{size:9},callback:v=>'$'+v.toLocaleString()}},
+      x:{grid:{display:false},ticks:{font:{size:9},maxRotation:30}}
+    }
+  };
+
+  function mkChart(id, config){
+    if(charts[id]) charts[id].destroy();
+    charts[id] = new Chart(document.getElementById(id), config);
+  }
+
+  mkChart('barChart',{type:'bar', data:{
+    labels, datasets:[
+      {label:'Budget',data:budF,backgroundColor:LBLUE,borderColor:BLUE,borderWidth:1.5,borderRadius:3},
+      {label:'Actual',data:actF,backgroundColor:LGREEN,borderColor:GREEN,borderWidth:1.5,borderRadius:3},
+    ]},
+    options:{...baseOpts, plugins:{...baseOpts.plugins,
+      tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': $'+ctx.parsed.y.toLocaleString()}}}}
+  });
+
+  const donutData = sum.filter(c=>c.af>0);
+  const COLORS=['#2563EB','#16a34a','#d97706','#7c3aed','#dc2626','#0891b2','#db2777','#65a30d','#ea580c','#6366f1','#0f766e','#a855f7','#ca8a04','#be123c'];
+  const totalAct = sum.reduce((a,c)=>a+c.af,0);
+  mkChart('donutChart',{type:'doughnut', data:{
+    labels:donutData.map(c=>c.name),
+    datasets:[{data:donutData.map(c=>c.af),backgroundColor:COLORS.slice(0,donutData.length),borderWidth:2,borderColor:'#fff'}]
+  }, options:{responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{position:'right',labels:{font:{size:9},boxWidth:10,padding:6}},
+      tooltip:{callbacks:{label:ctx=>` $${ctx.parsed.toLocaleString()} (${totalAct?(ctx.parsed/totalAct*100).toFixed(1):'0'}%)`}}}
+  }});
+
+  mkChart('varChart',{type:'bar', data:{
+    labels, datasets:[{
+      label:'Variance $', data:varF,
+      backgroundColor:varF.map(v=>v>0?'rgba(220,38,38,.22)':'rgba(22,163,74,.22)'),
+      borderColor:varF.map(v=>v>0?RED:GREEN),
+      borderWidth:1.5, borderRadius:3
+    }]},
+    options:{...baseOpts, plugins:{...baseOpts.plugins, legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>' Var: $'+ctx.parsed.y.toLocaleString()}}}}
+  });
+}
+
+// ─── PROGRESS BARS ────────────────────────────────────────────────────────────
+function renderProgress(){
+  const sum = getSummary(currentPeriod);
+  const html = sum.filter(c=>c.bf>0||c.af>0).map(c=>{
+    const pct = c.bf>0 ? Math.min(c.af/c.bf*100,100) : 0;
+    const dispPct = c.bf>0 ? (c.af/c.bf*100).toFixed(1) : 'N/A';
+    const cls = !c.bf ? 'fill-over' : pct>=100?'fill-over':pct>=80?'fill-warn':'fill-ok';
+    const color = !c.bf||pct>=100?'var(--red)':pct>=80?'var(--amber)':'var(--green)';
+    return `<div class="prog-item">
+      <div class="prog-header">
+        <span class="prog-name">${c.roman}. ${c.name}</span>
+        <span class="prog-vals">$${c.af.toLocaleString()} / $${c.bf.toLocaleString()} &nbsp;<strong style="color:${color}">${dispPct}%</strong></span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill ${cls}" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+  document.getElementById('progressBody').innerHTML = html;
+}
+
+// ─── ALERTS ───────────────────────────────────────────────────────────────────
+function renderAlerts(){
+  const al = ALERTS[currentPeriod]||[];
+  // Find alerts card and update — we'll do this by rebuilding the card if it exists
+  const alertsEl = document.getElementById('alertsContainer');
+  if(alertsEl){
+    alertsEl.innerHTML = al.map(a=>`
+      <div class="alert ${a.type}">
+        <div class="alert-icon">${a.icon}</div>
+        <div><strong>${a.title}</strong>${a.body}</div>
+      </div>`).join('');
+  }
+}
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let selectedCatRoman = null;
+let sortKey = null;   // 'bf','af','vf','pf','ytdB','ytdA','ytdV'
+let sortDir = 1;      // 1=asc, -1=desc
+
+// ─── NARRATIVE ────────────────────────────────────────────────────────────────
+function renderNarrative(){
+  const g = getGrand(currentPeriod);
+  const [mo, yr] = currentPeriod.split('-');
+  const varAmt  = g.af - g.bf;
+  const varPct  = g.bf ? (varAmt / g.bf * 100) : 0;
+  const ytdVar  = g.ytdA - g.ytdB;
+  const ytdPct  = g.ytdB ? (ytdVar / g.ytdB * 100) : 0;
+  const favorable = varAmt < 0;
+
+  // Find top unfavorable and top favorable sub-headcode
+  const subs = ITEMS.filter(x => x.level === 'sub').map(x => {
+    const {bud:bf, act:af} = getBF(x, currentPeriod);
+    return {...x, bf, af, vf: af - bf};
+  });
+  const topOver  = [...subs].sort((a,b) => b.vf - a.vf).filter(x => x.vf > 0).slice(0,3);
+  const topSave  = [...subs].sort((a,b) => a.vf - b.vf).filter(x => x.vf < 0).slice(0,3);
+
+  const overStr = topOver.length
+    ? topOver.map(x=>`<strong>${x.hc}</strong> (+$${Math.abs(x.vf).toLocaleString()})`).join(', ')
+    : 'không có khoản mục nào vượt budget';
+  const saveStr = topSave.length
+    ? topSave.map(x=>`<strong>${x.hc}</strong> (−$${Math.abs(x.vf).toLocaleString()})`).join(', ')
+    : 'không ghi nhận tiết kiệm đáng kể';
+
+  const overallCls = favorable ? 'n-good' : 'n-bad';
+  const overallWord = favorable ? 'FAVORABLE' : 'UNFAVORABLE';
+
+  document.getElementById('narrativeText').innerHTML = `
+    <p>Tháng ${mo} ${yr}, tổng chi phí thực tế (Actual) đạt <strong>$${g.af.toLocaleString()}</strong>,
+    so với ngân sách (Budget) <strong>$${g.bf.toLocaleString()}</strong> —
+    variance <span class="${overallCls}">$${Math.abs(varAmt).toLocaleString()} (${Math.abs(varPct).toFixed(1)}%) ${overallWord}</span>.
+    YTD (Jan–${mo}): Actual <strong>$${g.ytdA.toLocaleString()}</strong> / Budget <strong>$${g.ytdB.toLocaleString()}</strong>,
+    variance <span class="${ytdVar<=0?'n-good':'n-bad'}">${ytdVar<=0?'−':'+'}$${Math.abs(ytdVar).toLocaleString()} (${Math.abs(ytdPct).toFixed(1)}%)</span>.</p>
+    <p><span class="n-bad">Các khoản vượt budget đáng chú ý:</span> ${overStr}.
+    <span class="n-good">Tiết kiệm nhiều nhất:</span> ${saveStr}.</p>`;
+}
+
+// ─── TOP 5 VARIANCES ─────────────────────────────────────────────────────────
+function renderTop5(){
+  const subs = ITEMS.filter(x => x.level === 'sub').map(x => {
+    const {bud:bf, act:af} = getBF(x, currentPeriod);
+    return {...x, bf, af, vf: af - bf};
+  });
+
+  const top5Over = [...subs].sort((a,b) => b.vf - a.vf).filter(x=>x.vf>0).slice(0,5);
+  const top5Save = [...subs].sort((a,b) => a.vf - b.vf).filter(x=>x.vf<0).slice(0,5);
+
+  function mkList(items, isOver){
+    if(!items.length) return '<li class="top5-item" style="color:var(--gray-400);font-style:italic;font-size:11px">Không có dữ liệu</li>';
+    return items.map((x,i) => `
+      <li class="top5-item">
+        <span class="top5-rank">${i+1}</span>
+        <span class="top5-hc" style="background:${isOver?'#fee2e2;color:#dc2626':'#dcfce7;color:#16a34a'}">${x.hc}</span>
+        <span class="top5-desc" title="${x.desc}">${x.desc.replace(/⚠️/g,'').trim()}</span>
+        <span class="top5-val" style="color:${isOver?'var(--red)':'var(--green)'}">
+          ${isOver?'+':'-'}$${Math.abs(x.vf).toLocaleString()}
+        </span>
+      </li>`).join('');
+  }
+
+  document.getElementById('top5Grid').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🔴 Top Vượt Budget</span>
+        <span style="font-size:10px;color:var(--gray-400)">Sub-headcode · Tháng này</span>
+      </div>
+      <div class="card-body" style="padding:10px 14px">
+        <ul class="top5-list">${mkList(top5Over,true)}</ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🟢 Top Tiết Kiệm</span>
+        <span style="font-size:10px;color:var(--gray-400)">Sub-headcode · Tháng này</span>
+      </div>
+      <div class="card-body" style="padding:10px 14px">
+        <ul class="top5-list">${mkList(top5Save,false)}</ul>
+      </div>
+    </div>`;
+}
+
+// ─── COLUMN SORT ──────────────────────────────────────────────────────────────
+const SORT_COL_MAP = {bf:2, af:3, vf:4, pf:5, ytdB:6, ytdA:7, ytdV:8}; // 1-based th index
+
+function sortBy(key){
+  if(sortKey === key){ sortDir *= -1; }
+  else { sortKey = key; sortDir = -1; } // default desc
+  // Update header classes
+  document.querySelectorAll('#summaryTable thead th').forEach((th,i)=>{
+    th.classList.remove('sort-asc','sort-desc');
+    const colIdx = SORT_COL_MAP[sortKey]; // 1-based
+    if(i+1 === colIdx){
+      th.classList.add(sortDir === 1 ? 'sort-asc' : 'sort-desc');
+    }
+  });
+  renderSummaryTable();
+}
+
+// ─── SUMMARY TABLE — category totals only ─────────────────────────────────────
+function renderSummaryTable(){
+  const showMode = document.getElementById('showSelect').value;
+  const g = getGrand(currentPeriod);
+  const varTotal = g.af - g.bf;
+  const varYtd   = g.ytdA - g.ytdB;
+
+  // Build enriched rows
+  let rows = ITEMS.filter(x => x.level === 'cat').map(item => {
+    const {bud:bf, act:af} = getBF(item, currentPeriod);
+    const {bud:ytdB, act:ytdA} = getYTD(item, currentPeriod);
+    const vf = af - bf, vy = ytdA - ytdB;
+    const pf = bf ? vf/bf : 0;
+    return {...item, bf, af, vf, pf, ytdB, ytdA, ytdV:vy};
+  });
+
+  // Filter
+  rows = rows.filter(r => {
+    if(showMode === 'actual_only'  && r.af === 0)         return false;
+    if(showMode === 'variance_pos' && r.vf <= 0)          return false;
+    if(showMode === 'variance_neg' && r.vf >= 0)          return false;
+    if(showMode === 'all'          && r.bf===0&&r.af===0) return false;
+    return true;
+  });
+
+  // Sort
+  if(sortKey){
+    rows.sort((a,b) => (a[sortKey] - b[sortKey]) * sortDir);
+  }
+
+  let html = '';
+  rows.forEach(item => {
+    const {bf, af, vf, ytdB, ytdA, ytdV:vy} = item;
+    const isSelected = (item.roman === selectedCatRoman);
+    html += `<tr class="row-cat${isSelected?' selected':''}" onclick="onCatClick('${item.roman}')">
+      <td><span class="tag-hc" style="font-size:10px">${item.hc}</span></td>
+      <td style="text-align:left;font-weight:600">${item.roman}. ${item.cat}</td>
+      <td>${fmtN(bf)}</td><td>${fmtN(af)}</td>
+      <td>${fmtVar(vf)}</td><td>${fmtPct(vf,bf)}</td>
+      <td>${fmtN(ytdB)}</td><td>${fmtN(ytdA)}</td><td>${fmtVar(vy)}</td>
+      <td><span class="drill-arrow">›</span></td>
+    </tr>`;
+  });
+
+  document.getElementById('summaryBody').innerHTML = html ||
+    `<tr><td colspan="10" class="no-data">Không có dữ liệu</td></tr>`;
+  document.getElementById('summaryFoot').innerHTML = `<tr>
+    <td colspan="2">GRAND TOTAL</td>
+    <td>${g.bf.toLocaleString()}</td><td>${g.af.toLocaleString()}</td>
+    <td>${fmtVar(varTotal)}</td>
+    <td>${g.bf?(varTotal/g.bf*100).toFixed(1)+'%':'—'}</td>
+    <td>${g.ytdB.toLocaleString()}</td><td>${g.ytdA.toLocaleString()}</td>
+    <td>${fmtVar(varYtd)}</td><td></td>
+  </tr>`;
+}
+
+// ─── CLICK HANDLER ────────────────────────────────────────────────────────────
+function onCatClick(roman){
+  if(selectedCatRoman === roman){
+    // Toggle off
+    selectedCatRoman = null;
+    closeDrill();
+    renderSummaryTable();
+    return;
+  }
+  selectedCatRoman = roman;
+  renderSummaryTable();   // re-render to highlight selected row
+  populateDrillDropdown(roman);
+  renderDrillDown();
+
+  // Scroll drill panel into view smoothly
+  setTimeout(()=>{
+    document.getElementById('drillCard').scrollIntoView({behavior:'smooth', block:'nearest'});
+  }, 50);
+}
+
+function closeDrill(){
+  selectedCatRoman = null;
+  document.getElementById('drillCard').style.display = 'none';
+  renderSummaryTable();
+}
+
+// ─── DRILL-DOWN HEADCODE DROPDOWN ─────────────────────────────────────────────
+function populateDrillDropdown(roman){
+  const k = currentPeriod.split('-')[0];
+  const subs = ITEMS.filter(x =>
+    x.level === 'sub' && x.roman === roman &&
+    ((x.bud[k]||0) + (x.act[k]||0)) > 0
+  );
+  const hcSel = document.getElementById('hcSelect');
+  hcSel.innerHTML = '<option value="">— Tất cả headcode —</option>' +
+    subs.map(x => `<option value="${x.hc}">${x.hc} — ${x.desc.replace(/⚠️/g,'').trim()}</option>`).join('');
+}
+
+// ─── DRILL-DOWN TABLE ─────────────────────────────────────────────────────────
+function renderDrillDown(){
+  if(!selectedCatRoman) return;
+
+  const hcFilter   = document.getElementById('hcSelect').value;
+  const showMode   = document.getElementById('drillShowSelect').value;
+
+  const catItem = ITEMS.find(x => x.level==='cat' && x.roman===selectedCatRoman);
+  if(!catItem) return;
+
+  // Update panel title
+  document.getElementById('drillTitle').textContent = `${catItem.roman}. ${catItem.cat}`;
+  document.getElementById('drillCard').style.display = 'block';
+
+  // Cat totals for the footer
+  const {bud:catBf, act:catAf} = getBF(catItem, currentPeriod);
+  const {bud:catYtdB, act:catYtdA} = getYTD(catItem, currentPeriod);
+  const catVf = catAf - catBf, catVy = catYtdA - catYtdB;
+
+  let html = '';
+  let count = 0;
+
+  ITEMS.filter(x => x.level==='sub' && x.roman===selectedCatRoman).forEach(item => {
+    const {bud:bf, act:af} = getBF(item, currentPeriod);
+    const {bud:ytdB, act:ytdA} = getYTD(item, currentPeriod);
+    const vf = af - bf, vy = ytdA - ytdB;
+
+    if(hcFilter  && item.hc !== hcFilter)  return;
+    if(showMode === 'actual_only'  && af === 0)       return;
+    if(showMode === 'variance_pos' && vf <= 0)        return;
+    if(showMode === 'variance_neg' && vf >= 0)        return;
+    if(showMode === 'all'          && bf===0 && af===0) return;
+
+    const isHl = hcFilter && item.hc === hcFilter;
+    html += `<tr style="${isHl?'outline:2px solid var(--blue);outline-offset:-2px':''}">
+      <td><span class="tag-hc${isHl?' hc-match':''}">${item.hc}</span></td>
+      <td>${item.desc}</td>
+      <td>${fmtN(bf)}</td><td>${fmtN(af)}</td>
+      <td>${fmtVar(vf)}</td><td>${fmtPct(vf,bf)}</td>
+      <td>${fmtN(ytdB)}</td><td>${fmtN(ytdA)}</td><td>${fmtVar(vy)}</td>
+    </tr>`;
+    count++;
+  });
+
+  document.getElementById('drillBody').innerHTML = html ||
+    `<tr><td colspan="9" class="no-data">Không có headcode nào phù hợp filter</td></tr>`;
+  document.getElementById('drillFoot').innerHTML = `<tr>
+    <td colspan="2">SUBTOTAL — ${catItem.roman}. ${catItem.cat}</td>
+    <td>${fmtN(catBf)}</td><td>${fmtN(catAf)}</td>
+    <td>${fmtVar(catVf)}</td><td>${fmtPct(catVf,catBf)}</td>
+    <td>${fmtN(catYtdB)}</td><td>${fmtN(catYtdA)}</td><td>${fmtVar(catVy)}</td>
+  </tr>`;
+}
+
+// ─── legacy stub (called from onPeriodChange) ─────────────────────────────────
+function populateDropdowns(){ /* no-op — drill dropdown populated on click */ }
+function applyFilters(){ renderSummaryTable(); }
+
+// ─── ALERTS CARD — inject into DOM ────────────────────────────────────────────
+// We'll create the alerts card dynamically after the charts
+function buildAlertsSection(){
+  // Insert a row with alerts after the two-col chart rows
+  const page = document.querySelector('.page');
+  const detailCard = page.querySelector('.card.detail-section');
+
+  // Create alerts card
+  const alertsCard = document.createElement('div');
+  alertsCard.className = 'card';
+  alertsCard.style.marginBottom='18px';
+  alertsCard.innerHTML = `
+    <div class="card-header">
+      <span class="card-title">Điểm Cần Chú Ý — Key Variances</span>
+      <span style="font-size:10px;color:var(--gray-400)">Auto-updated theo Period</span>
+    </div>
+    <div class="card-body">
+      <div class="alerts" id="alertsContainer"></div>
+    </div>`;
+  page.insertBefore(alertsCard, detailCard);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+buildAlertsSection();
+renderKPIs();
+renderNarrative();
+renderTop5();
+renderCharts();
+renderProgress();
+renderAlerts();
+renderSummaryTable();
+</script>
+</body>
+</html>
